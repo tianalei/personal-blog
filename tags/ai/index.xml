@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>AI on Tian's Blog</title><link>https://tianalei.github.io/personal-blog/tags/ai/</link><description>Recent content in AI on Tian's Blog</description><generator>Hugo -- 0.167.0</generator><language>zh-cn</language><lastBuildDate>Tue, 01 Dec 2026 22:32:15 +0800</lastBuildDate><atom:link href="https://tianalei.github.io/personal-blog/tags/ai/index.xml" rel="self" type="application/rss+xml"/><item><title>让 Agent 真正「越用越聪明」：Anthropic 工程师谈记忆系统与 Dreaming</title><link>https://tianalei.github.io/personal-blog/posts/2026-11-29-agent-memory-and-dreaming/</link><pubDate>Sun, 29 Nov 2026 00:00:00 +0800</pubDate><guid>https://tianalei.github.io/personal-blog/posts/2026-11-29-agent-memory-and-dreaming/</guid><description>&lt;blockquote class="post-alert post-alert--note"&gt;
+&lt;p class="post-alert__title"&gt;TL;DR&lt;/p&gt;
+&lt;p&gt;❶ 先做简单管用的事：CLAUDE.md、skills，再让 agent 自主管理记忆系统 memery store。 &lt;br&gt;
+❷ 规模变大、周期变长后，给记忆加上安全、可验证、可审计的 guardrails (护栏)。&lt;br&gt;
+❸ 想闭环，就再加一个 Dreaming 式的 out-of-band 流程：合并记忆、砍掉过时的、补上缺失的、整理结构。&lt;br&gt;
+❹ 这套做法不只适用于写代码，适用于任何任务。比如做演示文稿时，也可以靠记忆保存写作风格和排版偏好。&lt;br&gt;&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;整理了下 2026 年 6 月，AI Native DevCon 上 Anthropic 的 Lamis 的&lt;a href="https://www.youtube.com/watch?v=tTcxVv8HHNw"&gt;一场演讲&lt;/a&gt;的核心内容，该演讲主题是 context engineering，重点介绍了 agent 的&lt;strong&gt;记忆系统&lt;/strong&gt;和一个叫 &lt;strong&gt;Dreaming&lt;/strong&gt; 的新机制。&lt;/p&gt;
+&lt;h2 id="一问题提出的背景模型再聪明也不懂你的组织"&gt;一、问题提出的背景：模型再聪明，也不懂你的组织&lt;/h2&gt;
+&lt;p&gt;新模型一直在发布，但开箱即用的模型不知道你的代码库怎么走，也不知道你的用户偏好。同一个错误，它这次犯了，下次还会犯，所以没有「越用越好」的效果。&lt;/p&gt;
+&lt;p&gt;Lamis 的判断是：这类 context 和模型本身的智能是两回事，可以分别提升。模型变强不会自动带来这些知识，而在 context engineering 上的投入，会随着模型变强一起放大。&lt;/p&gt;
+&lt;p&gt;过去一年里，关于「怎么把背景知识和记忆交给 agent」，经历了如下的演进（&lt;a href="#fig%3aagent-memory-evolution" class="figure-ref"&gt;&lt;/a&gt;）。&lt;/p&gt;
+&lt;figure id="fig:agent-memory-evolution" class="numbered-figure"&gt;&lt;img loading="lazy" src="./assets/image.png"
+alt="Agent 记忆从 CLAUDE.md、memory tool、skills 演进到由 agent 读写的文件目录"/&gt;&lt;figcaption&gt;
+&lt;span class="figure-number"&gt;&lt;/span&gt;Agent 记忆的演进：从单文件、记忆工具和 Skills，到由 agent 自行读写的文件目录
+&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;CLAUDE.md&lt;/strong&gt;：先做简单且管用的事，CLAUDE.md 就是 一个 markdown 文件，在 session 开头注入。它意外地有效，但问题是，文件会越写越长。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Memory tools&lt;/strong&gt;：让 agent 自己决定何时读、写、更新记忆。这一切发生在 session 内部 (&lt;strong&gt;in-band&lt;/strong&gt;)。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Skills&lt;/strong&gt;：用 progressive disclosure (渐进式披露) 来解决 context 膨胀。agent 平时只看文件开头的几句简介，用到时才加载正文。Lamis将其比喻作是书架：有人对你说法语，你再把法语词典抽出来。但瓶颈是，「哪些事该做成 skill」，仍要靠人来判断。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;文件系统式记忆&lt;/strong&gt;：Lamis 认为的当前最佳实践。记忆就是一个 &lt;strong&gt;memory store&lt;/strong&gt; 目录，里面是 markdown 文件，agent 用 bash、grep 这些现成工具自己搜。Claude Managed Agents&lt;sup id="fnref:1"&gt;&lt;a href="#fn:1" class="footnote-ref" role="doc-noteref"&gt;1&lt;/a&gt;&lt;/sup&gt; 的记忆正是这么设计的：一组有层级和格式的文件，Claude 用工具自己管理和更新。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;但是，在生产环境，当 多个 agent 协作、长时间运行、代码库变复杂以后，仍存在下面问题：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;并发冲突：多个 agent 同时写同一个记忆文件，怎么办？&lt;/li&gt;
+&lt;li&gt;错误传播：一个 agent 往全组织共享的记忆里写了错误内容，所有 agent 都会读到，后果是灾难性的。&lt;/li&gt;
+&lt;li&gt;变更难追溯：人和 agent 一起维护记忆，怎么追踪谁改了什么？&lt;/li&gt;
+&lt;li&gt;记忆不可信：记忆会过期，也可能写错，甚至被人用 prompt injection 恶意写进去。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id="二解法四条生产原则和其效果"&gt;二、解法：四条生产原则和其效果&lt;/h2&gt;
+&lt;p&gt;对于 &lt;strong&gt;memory store 里的文件&lt;/strong&gt;，针对上节的四个问题，可采取的解法为：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Versioning&lt;/strong&gt; (版本控制)：每次修改都存一个版本，记录是依据哪次 session、哪份 transcript，由哪个 agent 或哪个人改的。新改动不好，可以回滚。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Concurrency&lt;/strong&gt; (并发控制)：采用乐观并发控制。写之前先取文件的 hash，起草修改，提交前再取一次。两次不一样，说明有人中途改过，agent 就重读、重改、重提交。例：A、B 同时读到 v5，A 先提交成 v6；B 提交时发现指纹对不上，被拒绝，重读 v6 再改。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Permissions&lt;/strong&gt; (权限管理)：组织级知识设为只读，agent 自己的 scratchpad 才给写权限，中间还有各种分层。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Portability&lt;/strong&gt; (记忆可移植)：花力气维护的记忆，要能通过干净的 API 跨产品、跨系统使用。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;所得到的效果为：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;agent 第二次做同一个任务会更准，因为它记下了上次哪里出了问题。&lt;/li&gt;
+&lt;li&gt;少花 token，更容易一次做对，所以更快更省。&lt;/li&gt;
+&lt;li&gt;开发者可以把精力放在产品上，学习回路在后台自己转。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id="三新瓶颈和-dreaming-的提出in-band-记忆存在两个天花板out-of-band-dreaming-整理记忆"&gt;三、新瓶颈和 dreaming 的提出：in-band 记忆存在两个天花板；out-of-band dreaming 整理记忆&lt;/h2&gt;
+&lt;p&gt;In-band 记忆，就是 agent 在一个 session 里边做事边读写记忆，也叫「边做边记」。它有两个限制：&lt;/p&gt;</description></item></channel></rss>

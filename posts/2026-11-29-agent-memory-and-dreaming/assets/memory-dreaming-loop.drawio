@@ -1,0 +1,47 @@
+<mxfile host="embed.diagrams.net">
+  <diagram id="memory-dreaming-loop" name="memory-dreaming-loop">
+    <mxGraphModel dx="900" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="680" pageHeight="210" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="b1" parent="1" vertex="1" value="&lt;b&gt;Agent session&lt;/b&gt;&lt;br&gt;in-band，边做边记" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1F5EE;strokeColor=#0F6E56;fontColor=#085041;fontSize=13;">
+          <mxGeometry x="40" y="60" width="128" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" parent="1" vertex="1" value="&lt;b&gt;Memory store&lt;/b&gt;&lt;br&gt;markdown 文件" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontColor=#444441;fontSize=13;">
+          <mxGeometry x="192" y="60" width="128" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" parent="1" vertex="1" value="&lt;b&gt;Dreaming&lt;/b&gt;&lt;br&gt;out-of-band，批量" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEDFE;strokeColor=#534AB7;fontColor=#3C3489;fontSize=13;">
+          <mxGeometry x="344" y="60" width="128" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" parent="1" vertex="1" value="&lt;b&gt;人审批&lt;/b&gt;&lt;br&gt;收下或拒绝" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EFE8;strokeColor=#5F5E5A;fontColor=#444441;fontSize=13;">
+          <mxGeometry x="496" y="60" width="128" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" parent="1" edge="1" source="b1" target="b2" value="" style="endArrow=classic;html=1;strokeColor=#5F5E5A;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" parent="1" edge="1" source="b2" target="b3" value="" style="endArrow=classic;html=1;strokeColor=#5F5E5A;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" parent="1" edge="1" source="b3" target="b4" value="" style="endArrow=classic;html=1;strokeColor=#5F5E5A;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" parent="1" edge="1" source="b1" target="b3" value="一批 session transcript" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeColor=#5F5E5A;exitX=0.5;exitY=0;entryX=0.5;entryY=0;fontSize=12;fontColor=#5F5E5A;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="104" y="38" />
+              <mxPoint x="408" y="38" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" parent="1" edge="1" source="b4" target="b2" value="批准后，下一个 session 读到更好的记忆" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeColor=#5F5E5A;exitX=0.5;exitY=1;entryX=0.5;entryY=1;fontSize=12;fontColor=#5F5E5A;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="150" />
+              <mxPoint x="256" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
